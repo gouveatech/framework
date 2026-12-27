@@ -1,0 +1,101 @@
+{
+  "name": "gouveatech/framework",
+  "description": "Curated, modular application bootstrap for the GouveaTech PHP Framework.",
+  "type": "library",
+  "license": "MIT",
+  "keywords": ["framework", "application", "modular", "php"],
+  "homepage": "https://github.com/gouveatech/framework",
+  "authors": [
+    {
+      "name": "Angelo Gouvea",
+      "homepage": "https://github.com/gouveatech"
+    }
+  ],
+  "support": {
+    "issues": "https://github.com/gouveatech/framework/issues",
+    "source": "https://github.com/gouveatech/framework",
+    "security": "https://github.com/gouveatech/framework/security/policy"
+  },
+  "require": {
+    "gouveatech/core": "^0.1.0",
+    "gouveatech/http": "^0.1.0",
+    "php": ">=8.1 <8.6"
+  },
+  "require-dev": {
+    "ext-pdo_sqlite": "*",
+    "gouveatech/authentication": "^0.1.1",
+    "gouveatech/authorization": "^0.1.0",
+    "gouveatech/cache": "^0.1.0",
+    "gouveatech/console": "^0.1.1",
+    "gouveatech/datalayer": "^0.2.0",
+    "gouveatech/events": "^0.1.0",
+    "gouveatech/logging": "^0.1.0",
+    "gouveatech/multitenant": "^0.1.0",
+    "gouveatech/mvc": "^0.1.0",
+    "gouveatech/persistence": "^0.2.0",
+    "gouveatech/session": "^0.1.1",
+    "gouveatech/validator": "^0.1.0",
+    "phpstan/phpstan": "^2.1",
+    "phpunit/phpunit": "^10.5.62"
+  },
+  "suggest": {
+    "gouveatech/assets": "^0.1.0 for explicit asset registration in application modules",
+    "gouveatech/authentication": "^0.1.1 for session-backed authentication",
+    "gouveatech/authorization": "^0.1.0 for explicit authorization policies and middleware",
+    "gouveatech/cache": "^0.1.0 for explicitly configured PSR-6/PSR-16 stores and locks",
+    "gouveatech/console": "^0.1.1 for CLI commands and workers",
+    "gouveatech/datalayer": "^0.2.0 for PDO query access",
+    "gouveatech/events": "^0.1.0 for PSR-14 event dispatch",
+    "gouveatech/logging": "^0.1.0 for PSR-3 structured logging",
+    "gouveatech/multitenant": "^0.1.0 for explicit tenant context and isolation contracts",
+    "gouveatech/mvc": "^0.1.0 for PHP controller and view integration",
+    "gouveatech/persistence": "^0.2.0 for scoped DataLayer connections and transactions",
+    "gouveatech/security": "^0.1.1 for cryptography, tokens, and CSRF primitives",
+    "gouveatech/session": "^0.1.1 for request-scoped session services",
+    "gouveatech/testing": "^0.1.0 for application and HTTP test utilities",
+    "gouveatech/ui": "^0.1.1 for server-rendered components",
+    "gouveatech/validator": "^0.1.0 for explicit input validation"
+  },
+  "autoload": {
+    "psr-4": {
+      "GouveaTech\\Framework\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "GouveaTech\\Framework\\Tests\\": "tests/"
+    }
+  },
+  "scripts": {
+    "validate-metadata": "composer validate --strict",
+    "lint": "@php scripts/lint.php",
+    "test": "@php vendor/bin/phpunit --configuration phpunit.xml.dist",
+    "analyse": "@php -d memory_limit=1G vendor/bin/phpstan analyse --no-progress",
+    "security-audit": "composer audit --locked",
+    "demo": "@php examples/minimal.php",
+    "demo:optional": "@php examples/optional-providers.php",
+    "demo:failure": "@php examples/bootstrap-failure.php",
+    "consumer": "@php scripts/consumer-check.php",
+    "check": [
+      "@validate-metadata",
+      "@lint",
+      "@test",
+      "@analyse",
+      "@security-audit",
+      "@demo",
+      "@demo:optional",
+      "@demo:failure",
+      "@consumer"
+    ]
+  },
+  "config": {
+    "allow-plugins": {},
+    "platform-check": true,
+    "platform": {
+      "php": "8.1.0"
+    },
+    "sort-packages": true
+  },
+  "minimum-stability": "stable",
+  "prefer-stable": true
+}

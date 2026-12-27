@@ -5,3 +5,15 @@
 *.json text eol=lf
 *.yml text eol=lf
 *.md text eol=lf
+/tests export-ignore
+/scripts export-ignore
+/.github export-ignore
+/.gt-agentes export-ignore
+/docs/mission export-ignore
+/composer.lock export-ignore
+/phpunit.xml.dist export-ignore
+/phpstan.neon.dist export-ignore
+/coverage export-ignore
+/.phpunit.cache export-ignore
+/.phpstan-cache export-ignore
+/.composer-cache export-ignore
