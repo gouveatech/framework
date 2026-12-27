@@ -25,6 +25,7 @@ const APPLICATION = <<<'PHP'
 
     use GouveaTech\Core\Config\ConfigRepository;
     use GouveaTech\Core\Container\Container;
+    use GouveaTech\Core\Container\Lifetime;
     use GouveaTech\Framework\FrameworkPreset;
     use GouveaTech\Http\Emitter\SapiResponseEmitter;
     use GouveaTech\Http\Factory\ResponseFactory;
@@ -50,6 +51,7 @@ const APPLICATION = <<<'PHP'
         configuration: new ConfigRepository(['app' => ['name' => 'synthetic']]),
         configureRoutes: static function (Router $router, Container $container): void {
             $responses = $container->get(ResponseFactory::class);
+            $container->bind(Counter::class, lifetime: Lifetime::SINGLETON);
             $router->get('/health', static fn () => $responses->text($container->get(Counter::class)->next()));
             $router->get('/items/{id}', static fn (ServerRequestInterface $request, array $parameters) => $responses->text(
                 'item ' . $parameters['id'] . ' ' . $request->getQueryParams()['name'],
@@ -203,7 +205,7 @@ function checkRequests(string $project, string $log): void
         [$status, $body] = request($port, $path);
         check(
             $status === $expected && ($text === null || $body === $text) && !str_contains($body, 'synthetic secret'),
-            "GET {$path} answers {$expected}",
+            "GET {$path} answers {$expected}" . ($status === $expected ? '' : " (got {$status}: {$body})"),
         );
     }
 }

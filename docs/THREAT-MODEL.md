@@ -40,7 +40,7 @@ security models. Framework does not certify their behavior or make an applicatio
 | Missing dependency, duplicate provider or cycle | Core bootstrap rejects it; no partially running application is returned. | Core exception details remain for restricted diagnostics and should not be exposed publicly. |
 | Service replacement conflict | Container is supplied before bootstrap; provider rules decide whether a prebinding is accepted. | Framework cannot make a provider replaceable if that provider's public contract rejects collisions. |
 | Tenant or authorization confusion | No default identity, tenant or permission is inferred. | Core scope is not an authorization or tenant boundary. Applications must use their security packages and trusted adapters. |
-| Service built with an empty configuration | The application's own configuration and container are registered, so autowiring cannot create empty ones. | Other unregistered concrete classes are still autowired by Core with their default values. |
+| Service built with an empty configuration | The application's own configuration and container are registered, so autowiring cannot create empty ones. | Core still builds other unregistered concrete classes when a constructor asks for them. |
 | I/O or global state on package load | Autoload declares classes only; preset construction creates objects and registers contracts. | Explicit optional providers may perform I/O during their own register/boot methods. |
 | Secret disclosure via debug output | HTTP debug is false by default. No secret or key is generated/stored by Framework. | Host reporters, provider logs and exception handling need their own redaction policy. |
 
