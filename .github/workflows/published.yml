@@ -1,0 +1,150 @@
+name: Published package regression
+
+# Tests gouveatech/framework as distributed by Packagist (vendor/), never the repository sources: the suite of the
+# release tag, a runtime-only consumer, and the public Skeleton built on FrameworkPreset.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  RELEASE_VERSION: 0.1.0
+  RELEASE_TAG: v0.1.0
+  RELEASE_SHA: 213df5ffc1c59cc8cd22a1539f2e3f8b3325800d
+
+jobs:
+  published-suite:
+    name: Release suite on PHP ${{ matrix.php }} / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        php: ['8.1', '8.2', '8.3', '8.4', '8.5']
+    steps:
+      - name: Check out the release tag and its test suite
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+          path: release
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo_sqlite
+          coverage: none
+          tools: composer:v2
+      - name: Install gouveatech/framework from Packagist
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir consumer
+          cp -R release/tests release/phpunit.xml.dist consumer/
+          cd consumer
+          php -r '
+            $release = json_decode(file_get_contents("../release/composer.json"), true);
+            file_put_contents("composer.json", json_encode([
+                "name" => "gouveatech/framework-published-regression",
+                "description" => "Runs the release suite against the package installed from Packagist.",
+                "license" => "MIT",
+                "type" => "project",
+                "require" => ["gouveatech/framework" => getenv("RELEASE_VERSION")],
+                "require-dev" => $release["require-dev"],
+                "autoload-dev" => $release["autoload-dev"],
+            ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+          '
+          composer update --no-interaction --no-progress --prefer-dist
+          composer audit --locked
+      - name: Verify the installed package is the release tag, file by file
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C release cat-file -t "refs/tags/${RELEASE_TAG}")" = tag
+          test "$(git -C release rev-parse "refs/tags/${RELEASE_TAG}^{commit}")" = "$RELEASE_SHA"
+          php -r '$l = json_decode(file_get_contents("consumer/composer.lock"), true); foreach ($l["packages"] as $p) { if ($p["name"] === "gouveatech/framework") { exit($p["version"] === getenv("RELEASE_TAG") && $p["source"]["reference"] === getenv("RELEASE_SHA") && $p["dist"]["reference"] === getenv("RELEASE_SHA") ? 0 : 1); } } exit(1);'
+          mkdir archive
+          git -C release archive --format=tar "$RELEASE_SHA" | tar -x -C archive
+          diff -r archive consumer/vendor/gouveatech/framework
+          test ! -e consumer/src
+      - name: Run the release suite with both autoloaders
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd consumer
+          php vendor/bin/phpunit --configuration phpunit.xml.dist
+          composer dump-autoload --classmap-authoritative
+          php vendor/bin/phpunit --configuration phpunit.xml.dist
+
+  published-consumer:
+    name: Runtime-only consumer on PHP ${{ matrix.php }} / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        php: ['8.1', '8.5']
+    steps:
+      - name: Check out the functional proof (kept outside the release tag)
+        uses: actions/checkout@v7
+        with:
+          path: proof
+          sparse-checkout: .github/published
+          persist-credentials: false
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          tools: composer:v2
+      - name: Require the package in an empty project and use it with both autoloaders
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir consumer
+          cd consumer
+          composer init --no-interaction --name=example/consumer --type=project
+          composer require --no-interaction --no-progress "gouveatech/framework:$RELEASE_VERSION"
+          composer audit --locked
+          php ../proof/.github/published/public-consumer.php
+          composer dump-autoload --classmap-authoritative
+          php ../proof/.github/published/public-consumer.php
+
+  published-skeleton:
+    name: Public Skeleton on the published package / PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.1', '8.5']
+    steps:
+      - name: Check out the audited Skeleton
+        uses: actions/checkout@v7
+        with:
+          repository: gouveatech/skeleton
+          ref: 52f73cbb749d06c65f8cb9b301088045107a681e
+          persist-credentials: false
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          tools: composer:v2
+      - name: Build the application with FrameworkPreset and check it
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp tools/framework/Composition.php app/Bootstrap/Composition.php
+          composer require --no-interaction --no-progress "gouveatech/framework:$RELEASE_VERSION"
+          composer show gouveatech/framework | grep -F "$RELEASE_SHA"
+          composer lint
+          composer test
+          composer analyse
+          composer audit --locked
