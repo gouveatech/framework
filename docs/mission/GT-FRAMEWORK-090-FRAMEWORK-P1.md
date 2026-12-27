@@ -2,7 +2,7 @@
 
 ## Retomada
 
-- Feito e provado: preset Core + HTTP, testes unitários/integração e CI pública 15/15 aprovada no SHA funcional `2c3a124982469067d59b3dc336000305309275d9`.
+- Feito e provado: preset Core + HTTP, testes unitários/integração e CI pública 16/16 aprovada no SHA funcional `2c3a124982469067d59b3dc336000305309275d9`.
 - Decisão fechada: runtime obrigatório somente Core e HTTP; módulos de aplicação continuam explícitos e opcionais.
 - Bloqueio atual: nenhum bloqueio técnico da P1; falta publicar este registro documental e confirmar a árvore final limpa.
 - Próximo passo: commitar o registro, enviar por fast-forward, confirmar CI final e liberar a reserva.
@@ -11,7 +11,7 @@
 
 Status desta evidência: **P1 funcional aprovada e homologada no GitHub**. Não houve tag, GitHub Release, cadastro ou alegação de homologação pública do próprio Framework. O consumidor automatizado usa o checkout local apenas para o candidato ainda não publicado e baixa todas as dependências externas de versões estáveis do Packagist.
 
-O repositório iniciou em `0874ff1a8d327ed3a2ca4955920991d540911437`, igual a `origin/main`. O SHA funcional testado/publicado é `2c3a124982469067d59b3dc336000305309275d9`. A CI pública `Framework P1 CI`, run [52135639821](https://github.com/gouveatech/framework/actions/runs/52135639821), concluiu com sucesso em 15/15 jobs nesse SHA. O `main` remoto foi conferido com `git fetch origin` antes de commit e push; o push foi fast-forward.
+O repositório iniciou em `0874ff1a8d327ed3a2ca4955920991d540911437`, igual a `origin/main`. O SHA funcional testado/publicado é `2c3a124982469067d59b3dc336000305309275d9`. A CI pública `Framework P1 CI`, run [52135639821](https://github.com/gouveatech/framework/actions/runs/52135639821), concluiu com sucesso em 16/16 jobs nesse SHA. A revisão documental no commit `df5eafa409c517a9f303720a8142908480dc4f89` também passou em 16/16 jobs, run [52135992401](https://github.com/gouveatech/framework/actions/runs/52135992401). O `main` remoto foi conferido com `git fetch origin` antes de commit e push; ambos os pushes foram fast-forward.
 
 ## Arquitetura e contrato
 
@@ -87,7 +87,8 @@ Executado em Windows / PHP 8.5.13 / Composer 2.9.5:
 |---|---|
 | SHA inicial local/remoto | `0874ff1a8d327ed3a2ca4955920991d540911437` |
 | SHA funcional aprovado e testado | `2c3a124982469067d59b3dc336000305309275d9` |
-| GitHub Actions | [run 52135639821](https://github.com/gouveatech/framework/actions/runs/52135639821), `success`, 15/15 jobs |
+| GitHub Actions, commit funcional | [run 52135639821](https://github.com/gouveatech/framework/actions/runs/52135639821), `success`, 16/16 jobs |
+| GitHub Actions, revisão documental | [run 52135992401](https://github.com/gouveatech/framework/actions/runs/52135992401), `success`, 16/16 jobs |
 | Publicação Git | `main` enviado por fast-forward; sem tag ou Release |
 | Versão Packagist do Framework | não publicada nesta P1, conforme escopo |
 
