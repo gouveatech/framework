@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "08c2cef093984fb5715eb9c7b3cba84e",
+    "content-hash": "d27090badd3809744e8f9fe31e45988b",
     "packages": [
         {
             "name": "gouveatech/core",
@@ -1270,6 +1270,89 @@
                 "source": "https://github.com/gouveatech/session"
             },
             "time": "2026-12-22T20:22:07+00:00"
+        },
+        {
+            "name": "gouveatech/testing",
+            "version": "v0.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/gouveatech/testing.git",
+                "reference": "29196870b38552d47d362fa1fca4ca1bcb1a2be3"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/gouveatech/testing/zipball/29196870b38552d47d362fa1fca4ca1bcb1a2be3",
+                "reference": "29196870b38552d47d362fa1fca4ca1bcb1a2be3",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.1 <8.6",
+                "phpunit/phpunit": "^10.5.62 || ^11.5.50 || ^12.5.22",
+                "psr/http-factory": "^1.1",
+                "psr/http-message": "^2.0",
+                "psr/http-server-handler": "^1.0"
+            },
+            "require-dev": {
+                "gouveatech/authentication": "^0.1.1",
+                "gouveatech/authorization": "^0.1.0",
+                "gouveatech/core": "^0.1.0",
+                "gouveatech/datalayer": "^0.2.0",
+                "gouveatech/events": "^0.1.0",
+                "gouveatech/http": "^0.1.0",
+                "gouveatech/multitenant": "^0.1.0",
+                "gouveatech/persistence": "^0.2.0",
+                "gouveatech/session": "^0.1.0",
+                "gouveatech/validator": "^0.1.0",
+                "nyholm/psr7": "^1.8.2",
+                "phpstan/phpstan": "^2.1",
+                "psr/event-dispatcher": "^1.0"
+            },
+            "suggest": {
+                "gouveatech/authentication": "^0.1.1 for simulated and session-backed test identities.",
+                "gouveatech/authorization": "^0.1.0 for in-memory permission providers, audit recording and decision assertions.",
+                "gouveatech/core": "^0.1.0 for application bootstrap, the test container and per-test execution scopes.",
+                "gouveatech/datalayer": "^0.2.0 for database assertions, rollback and explicit reset strategies.",
+                "gouveatech/http": "^0.1.0 to test the official HTTP kernel in-process.",
+                "gouveatech/multitenant": "^0.1.0 for synthetic tenants, explicit tenant scopes and isolation assertions.",
+                "gouveatech/persistence": "^0.2.0 for nested test transactions, shared test connections, factories and seeders.",
+                "gouveatech/session": "^0.1.0 for in-memory test sessions and a controllable session clock.",
+                "gouveatech/validator": "^0.1.0 for validation result assertions.",
+                "nyholm/psr7": "^1.8.2 for the default PSR-17 factories of the HTTP test client.",
+                "psr/event-dispatcher": "^1.0 for the recording event dispatcher (gouveatech/events implements it)."
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "GouveaTech\\Testing\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Angelo Gouvea",
+                    "homepage": "https://github.com/gouveatech"
+                }
+            ],
+            "description": "Official testing toolkit of the GouveaTech PHP Framework: in-process HTTP testing, application and database test harnesses, authentication, authorization and multitenant test utilities for PHPUnit.",
+            "homepage": "https://github.com/gouveatech/testing",
+            "keywords": [
+                "database",
+                "framework",
+                "multitenant",
+                "phpunit",
+                "psr-15",
+                "psr-7",
+                "testing"
+            ],
+            "support": {
+                "issues": "https://github.com/gouveatech/testing/issues",
+                "security": "https://github.com/gouveatech/testing/security/policy",
+                "source": "https://github.com/gouveatech/testing"
+            },
+            "time": "2026-12-22T12:12:24+00:00"
         },
         {
             "name": "gouveatech/validator",
