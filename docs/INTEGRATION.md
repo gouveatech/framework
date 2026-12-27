@@ -36,9 +36,14 @@ provider inside the route handler, after successful bootstrap, rather than durin
 ## Configuration and replacement
 
 - Pass a `ConfigRepository`, `Container` and `Environment` explicitly when the host owns them.
+- Services created by the container can ask for `ConfigRepository`, `Container`, PSR-11 `ContainerInterface` or Core's
+  `Application` in their constructors and receive the ones of their own application.
+- Use one container per application. `create()` throws `InvalidArgumentException` when the container was already given to
+  another application, or when it holds a `ConfigRepository` other than the one passed in `configuration`.
 - The default `Environment` is an empty immutable object. If process environment values are required, the host must
   select and pass them explicitly.
-- Pre-register the shared PSR-17 factory under the six PSR factory interfaces in the supplied Core `Container`.
+- Pass `psr17Factory` to use your own PSR-17 implementation: one object that implements the six PSR-17 interfaces. It is
+  checked at boot. Alternatively, pre-register the shared PSR-17 factory under the six PSR factory interfaces in the supplied Core `Container`.
   The HTTP provider validates that all registered interfaces resolve to one object and preserves it.
 - Optional providers may resolve application-owned services registered in the supplied container. Register providers
   before `boot()` and use each provider's documented IDs/dependencies.
@@ -71,6 +76,21 @@ Invalid input lists are rejected before a Core application is assembled. Missing
 provider registration failures are rejected by Core bootstrap. A failed bootstrap stays in Core's `FAILED` state;
 do not retry that application instance. Create a new application after fixing configuration. The HTTP provider's
 default error handling is non-debug; enabling debug output is an explicit application decision.
+
+Keep `boot()` outside the `try`/`finally` that calls `shutdown()`. After a failed boot Core has already released the
+providers that had started and closed the container, and `shutdown()` throws `InvalidApplicationStateException`, which
+would hide the original error.
+
+Pass `reporter` to record request failures. It receives the exception, while the client receives a generic response:
+
+```php
+$framework = FrameworkPreset::create(
+    providers: [new LoggingServiceProvider($logs)],
+    reporter: static function (\Throwable $failure) use ($logs): void {
+        $logs->error('Request failed.', ['exception' => $failure]);
+    },
+);
+```
 
 ## Synthetic example
 

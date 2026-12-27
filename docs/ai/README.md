@@ -5,14 +5,15 @@
 - Composer: `gouveatech/framework`
 - Namespace: `GouveaTech\Framework\`
 - Runtime: PHP `>=8.1 <8.6`; MIT
-- P1 candidate only. There is no stable Packagist installation proof or release yet.
+- Not released yet: there is no tag or Packagist version.
 
 ## Composition
 
 Use `FrameworkPreset::create()` to build a fresh `FrameworkApplication`. The preset includes Core and HTTP only.
 Call `boot()` explicitly, obtain the HTTP kernel with `httpKernel()`, and call `shutdown()` after all Core work scopes
 finish. `core()` exposes the underlying Core application when its public configuration, module, provider, container or
-scope APIs are needed.
+scope APIs are needed. Never share a container between applications, and keep `boot()` outside the `try`/`finally` that
+calls `shutdown()`.
 
 Pass optional `Module` and `ServiceProvider` objects. Framework never discovers classes or activates optional
 packages by package name. The default environment is empty and no superglobal is read by preset construction.
@@ -27,6 +28,6 @@ packages by package name. The default environment is empty and no superglobal is
 
 ## Checks
 
-Run `composer check`. The P1 CI matrix covers PHP 8.1–8.5 on Ubuntu and Windows, with separate runtime-consumer and
-Code Audit/git metadata jobs. Record any locally unavailable platform as not executed until CI provides a run tied to
+Run `composer check`. The CI matrix covers PHP 8.1–8.5 on Ubuntu and Windows, with separate runtime-consumer and
+Code Audit/git metadata jobs. `composer consumer` tests the last commit, not uncommitted changes. Record any locally unavailable platform as not executed until CI provides a run tied to
 the tested SHA.

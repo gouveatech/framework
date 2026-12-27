@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-No stable version of `gouveatech/framework` has been published yet. The P1 candidate is not a supported public
+No stable version of `gouveatech/framework` has been published yet. The current code is not a supported public
 release. Once a stable release exists, this table will list its supported version range.
 
 ## Reporting

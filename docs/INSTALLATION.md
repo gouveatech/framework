@@ -1,8 +1,8 @@
 # Installation
 
-## P1 candidate
+## Before the first release
 
-`gouveatech/framework` is not yet available as a public Packagist release. For the P1 candidate, clone the canonical
+`gouveatech/framework` is not yet available as a public Packagist release. Clone the canonical
 repository and use Composer 2:
 
 ```sh
@@ -13,13 +13,12 @@ composer check
 ```
 
 The root package has no path repository. Its runtime dependencies are resolved from Packagist. The automated
-consumer check uses the local checkout only for this unreleased candidate and resolves its external dependencies
-from Packagist.
+consumer check installs the last commit of the local checkout and resolves every other package from Packagist.
 
-## After P3/P4
+## After the first release
 
 The stable `composer require gouveatech/framework:<version>` command will be documented after a tag, GitHub Release,
-Packagist indexing and public-consumer homologation exist. Do not treat the P1 candidate as a public package.
+Packagist indexing and public-consumer homologation exist. Until then, do not treat it as a public package.
 
 ## Platform
 
