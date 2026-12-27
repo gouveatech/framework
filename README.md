@@ -2,8 +2,7 @@
 
 Curated Composer distribution and explicit application bootstrap for the GouveaTech PHP Framework.
 
-**Release candidate:** the code has passed an independent audit, but it is not yet a tagged or Packagist release.
-It contains Core and HTTP wiring; application packages remain opt-in.
+Contains Core and HTTP wiring; application packages remain opt-in.
 
 ## Requirements
 
@@ -11,20 +10,13 @@ It contains Core and HTTP wiring; application packages remain opt-in.
 - Composer 2
 - MIT license
 
-## Candidate installation
-
-Composer cannot install this package from Packagist yet. Clone this repository and install its development
-dependencies to run the candidate checks:
+## Installation
 
 ```sh
-composer install
-composer check
+composer require gouveatech/framework
 ```
 
-`composer check` also installs the last commit in disposable runtime-only projects, from the zip archive and from Git,
-and sends HTTP requests to one of them. Core, HTTP and their dependencies come from public stable Packagist versions.
-
-The public installation command will be documented when a version is published.
+This installs Core, HTTP and what they need: the PSR interfaces and Nyholm PSR-7.
 
 ## Minimal bootstrap
 
@@ -62,8 +54,9 @@ try {
 The preset creates a fresh Core application, registers the HTTP provider and any explicitly passed modules/providers,
 and returns before bootstrap. Call `boot()` deliberately. The default environment is empty; the preset does not read
 process variables or superglobals. Services created by the container can ask for `ConfigRepository`, `Container` or the
-PSR-11 `ContainerInterface` in their constructors. A container belongs to one application only. See [Installation](docs/INSTALLATION.md), [Integration](docs/INTEGRATION.md), and
-[Architecture](docs/ARCHITECTURE.md).
+PSR-11 `ContainerInterface` in their constructors. A container belongs to one application only.
+
+See [Installation](docs/INSTALLATION.md), [Integration](docs/INTEGRATION.md) and [Architecture](docs/ARCHITECTURE.md).
 
 ## Optional packages
 
@@ -74,8 +67,8 @@ resolves package versions; Core validates module/provider contracts and ordering
 
 ## Quality and security
 
-The CI targets PHP 8.1–8.5 on Ubuntu and Windows. The package includes PHPUnit, PHPStan at maximum level,
-locked Composer audit, lint, a minimal runtime consumer, and Code Audit/git metadata checks. See
+The CI covers PHP 8.1–8.5 on Ubuntu and Windows with PHPUnit, PHPStan at maximum level, locked Composer audit, lint,
+Code Audit and a runtime-only consumer installed from the zip archive and from Git. See
 [Security](SECURITY.md) and the [Threat Model](docs/THREAT-MODEL.md).
 
 ## License

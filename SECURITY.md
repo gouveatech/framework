@@ -2,8 +2,9 @@
 
 ## Supported versions
 
-No stable version of `gouveatech/framework` has been published yet. The current code is not a supported public
-release. Once a stable release exists, this table will list its supported version range.
+| Version | Supported |
+|---|---|
+| 0.1.x | Yes |
 
 ## Reporting
 

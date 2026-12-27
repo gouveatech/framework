@@ -5,7 +5,7 @@
 - Composer: `gouveatech/framework`
 - Namespace: `GouveaTech\Framework\`
 - Runtime: PHP `>=8.1 <8.6`; MIT
-- Not released yet: there is no tag or Packagist version.
+- Install with `composer require gouveatech/framework`. Version 0.1.0 is the first release.
 
 ## Composition
 

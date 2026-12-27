@@ -10,6 +10,9 @@
 /.github export-ignore
 /.gt-agentes export-ignore
 /docs/mission export-ignore
+/docs/ai export-ignore
+/.gitattributes export-ignore
+/.gitignore export-ignore
 /composer.lock export-ignore
 /phpunit.xml.dist export-ignore
 /phpstan.neon.dist export-ignore

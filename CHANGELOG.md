@@ -2,15 +2,15 @@
 
 All notable changes to `gouveatech/framework` are documented in this file.
 
-## Unreleased
+## 0.1.0 — 2026-12-27
 
-- Add the Core + HTTP `FrameworkPreset` and explicit application handle.
-- Add optional module/provider composition without loading optional packages implicitly.
-- Add integration tests, runtime consumer checks, documentation and PHP 8.1–8.5 Ubuntu/Windows CI.
-- Register `Application`, `ConfigRepository`, `Container` and PSR-11 `ContainerInterface` in the application's container.
-  Services that asked for them in a constructor used to receive a new, empty configuration or container.
-- Reject a container that already belongs to another application, or that holds a different `ConfigRepository` or
-  `Container`. A failed boot of the second application used to close the container of the first one.
-- `FrameworkApplication::httpKernel()` now throws Core's `InvalidApplicationStateException` (a `RuntimeException`) unless
-  the application is running. The constructor is internal.
-- Declare `psr/container` and `psr/http-server-middleware`, which the code uses directly.
+First release.
+
+- `FrameworkPreset::create()` joins Core and HTTP with the modules, providers, routes and middleware given by the
+  application. Optional packages are never loaded implicitly.
+- `FrameworkApplication` handles `boot()`, `httpKernel()`, `state()`, `shutdown()` and access to Core. `httpKernel()`
+  throws Core's `InvalidApplicationStateException` unless the application is running.
+- `Application`, `ConfigRepository`, `Container` and PSR-11 `ContainerInterface` are registered in the application's
+  container, so services can ask for them in their constructors.
+- A container that belongs to another application, or holds a different `ConfigRepository` or `Container`, is rejected.
+- Runtime dependencies are Core, HTTP, `psr/container` and `psr/http-server-middleware`.
