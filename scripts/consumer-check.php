@@ -2,221 +2,360 @@
 
 declare(strict_types=1);
 
-$repositoryRoot = dirname(__DIR__);
-$temporaryRoot = sys_get_temp_dir();
-$consumerName = 'gouveatech-framework-consumer-' . bin2hex(random_bytes(8));
-$consumerDirectory = $temporaryRoot . DIRECTORY_SEPARATOR . $consumerName;
-$marker = 'GT-FRAMEWORK-090:' . bin2hex(random_bytes(16));
+/*
+ * Installs the committed package in disposable projects, with an empty Composer home and no development
+ * dependencies, and answers real HTTP requests with it. The first project receives the zip archive (dist) and the
+ * second one the Git repository (source). Every other package comes from Packagist.
+ *
+ * Only committed files are tested, as in a real installation.
+ */
 
-if (!mkdir($consumerDirectory, 0700)) {
-    throw new RuntimeException('Could not create the isolated consumer directory.');
-}
-if (file_put_contents($consumerDirectory . DIRECTORY_SEPARATOR . '.framework-candidate-owner', $marker, LOCK_EX) === false) {
-    rmdir($consumerDirectory);
-    throw new RuntimeException('Could not mark the isolated consumer directory.');
-}
+const RUNTIME_PACKAGES = [
+    'gouveatech/core', 'gouveatech/framework', 'gouveatech/http',
+    'nyholm/psr7', 'nyholm/psr7-server',
+    'psr/container', 'psr/http-factory', 'psr/http-message', 'psr/http-server-handler', 'psr/http-server-middleware',
+];
 
-/** @param list<string> $arguments */
-$runComposer = static function (array $arguments, string $workingDirectory): void {
-    $command = 'composer ' . implode(' ', array_map('escapeshellarg', $arguments));
-    $process = proc_open(
-        $command,
-        [0 => ['pipe', 'r'], 1 => STDOUT, 2 => STDERR],
-        $pipes,
-        $workingDirectory,
+const APPLICATION = <<<'PHP'
+    <?php
+
+    declare(strict_types=1);
+
+    require dirname(__DIR__) . '/vendor/autoload.php';
+
+    use GouveaTech\Core\Config\ConfigRepository;
+    use GouveaTech\Core\Container\Container;
+    use GouveaTech\Framework\FrameworkPreset;
+    use GouveaTech\Http\Emitter\SapiResponseEmitter;
+    use GouveaTech\Http\Factory\ResponseFactory;
+    use GouveaTech\Http\Factory\SapiRequestFactory;
+    use GouveaTech\Http\Routing\Router;
+    use Psr\Http\Message\ServerRequestInterface;
+
+    final class Counter
+    {
+        private int $value = 0;
+
+        public function __construct(private readonly ConfigRepository $configuration)
+        {
+        }
+
+        public function next(): string
+        {
+            return $this->configuration->string('app.name') . ' ' . $this->value++;
+        }
+    }
+
+    $framework = FrameworkPreset::create(
+        configuration: new ConfigRepository(['app' => ['name' => 'synthetic']]),
+        configureRoutes: static function (Router $router, Container $container): void {
+            $responses = $container->get(ResponseFactory::class);
+            $router->get('/health', static fn () => $responses->text($container->get(Counter::class)->next()));
+            $router->get('/items/{id}', static fn (ServerRequestInterface $request, array $parameters) => $responses->text(
+                'item ' . $parameters['id'] . ' ' . $request->getQueryParams()['name'],
+            ));
+            $router->get('/failure', static fn () => throw new RuntimeException('synthetic secret'));
+        },
     );
-    if (!is_resource($process)) {
-        throw new RuntimeException('Could not start Composer for the isolated consumer.');
+    $framework->boot();
+    try {
+        $container = $framework->core()->container();
+        $request = $container->get(SapiRequestFactory::class)->fromGlobals();
+        (new SapiResponseEmitter())->emit($framework->httpKernel()->handle($request));
+    } finally {
+        $framework->shutdown();
     }
-    fclose($pipes[0]);
-    $status = proc_close($process);
-    if ($status !== 0) {
-        throw new RuntimeException(
-            'Isolated consumer Composer command failed: composer ' . implode(' ', $arguments) . ' (exit code ' . $status . ').',
-        );
-    }
-};
+    PHP;
 
-/** @return array<string, mixed> */
-$createConsumerManifest = static function (string $candidatePath): array {
-    return [
-        'name' => 'gouveatech/framework-consumer-candidate',
-        'description' => 'Synthetic runtime-only consumer for the local Framework P1 candidate.',
+$root = dirname(__DIR__);
+$work = temporaryDirectory();
+$home = ['COMPOSER_HOME' => $work . '/composer-home'];
+mkdir($home['COMPOSER_HOME']);
+
+$commit = trim(run(['git', 'rev-parse', 'HEAD'], $root));
+run(['git', 'archive', '--format=zip', '--output=' . $work . '/package.zip', 'HEAD'], $root);
+$package = array_intersect_key(readJson($root . '/composer.json'), array_flip(['name', 'type', 'license', 'require', 'autoload']));
+$package += [
+    'version' => 'dev-main',
+    'source' => ['type' => 'git', 'url' => $root, 'reference' => $commit],
+    'dist' => ['type' => 'zip', 'url' => $work . '/package.zip', 'reference' => $commit],
+];
+
+$dist = install($work . '/dist', $package, 'dist', $home);
+checkLock($dist, $commit);
+checkContents($dist . '/vendor/gouveatech/framework');
+checkRequests($dist, $work . '/server.log');
+
+$source = install($work . '/source', $package, 'source', $home);
+check(trim(run(['git', 'rev-parse', 'HEAD'], $source . '/vendor/gouveatech/framework')) === $commit, 'source is checked out at ' . $commit);
+foreach (['core', 'framework', 'http'] as $name) {
+    check(
+        treeHash($source . "/vendor/gouveatech/{$name}/src") === treeHash($dist . "/vendor/gouveatech/{$name}/src"),
+        "source and dist of gouveatech/{$name} have the same code",
+    );
+}
+
+fwrite(STDOUT, "Runtime-only consumer check passed.\n");
+
+/**
+ * @param array<array-key, mixed> $package
+ * @param array<string, string> $environment
+ */
+function install(string $project, array $package, string $preference, array $environment): string
+{
+    mkdir($project . '/public', 0777, true);
+    file_put_contents($project . '/composer.json', json_encode([
+        'name' => 'example/consumer',
+        'description' => 'Synthetic runtime-only consumer.',
         'type' => 'project',
         'license' => 'MIT',
-        'authors' => [['name' => 'Angelo Gouvea']],
-        'require' => [
-            'gouveatech/framework' => 'dev-main@dev',
-            'php' => '>=8.1 <8.6',
-        ],
-        'repositories' => [[
-            'type' => 'path',
-            'url' => $candidatePath,
-            'options' => ['symlink' => false],
-        ]],
+        'require' => ['gouveatech/framework' => 'dev-main@dev', 'php' => '>=8.1 <8.6'],
+        'repositories' => [['type' => 'package', 'package' => $package]],
         'config' => [
             'allow-plugins' => new stdClass(),
-            'platform-check' => true,
-            'sort-packages' => true,
+            'preferred-install' => ['gouveatech/*' => $preference, '*' => 'dist'],
         ],
-        'minimum-stability' => 'stable',
-        'prefer-stable' => true,
-    ];
-};
+    ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+    file_put_contents($project . '/public/index.php', APPLICATION);
 
-$removeOwnedConsumer = static function (string $directory, string $expectedMarker, string $temporaryDirectory): void {
-    if (dirname($directory) !== $temporaryDirectory
-        || !str_starts_with(basename($directory), 'gouveatech-framework-consumer-')
-        || is_link($directory)
-    ) {
-        throw new RuntimeException('Refusing to remove a path outside the isolated consumer.');
+    run([...composer(), 'update', '--no-dev', '--classmap-authoritative', '--no-interaction', '--no-progress'], $project, $environment);
+    run([...composer(), 'validate', '--strict', '--no-check-all'], $project, $environment);
+    run([...composer(), 'check-platform-reqs', '--no-dev'], $project, $environment);
+    run([...composer(), 'audit', '--locked'], $project, $environment);
+    $again = run([...composer(), 'install', '--no-dev', '--dry-run', '--no-interaction'], $project, $environment);
+    check(str_contains($again, 'Nothing to install, update or remove'), "{$preference} installation matches its composer.lock");
+
+    return $project;
+}
+
+function checkLock(string $project, string $commit): void
+{
+    $packages = readJson($project . '/composer.lock')['packages'] ?? [];
+    $names = [];
+    foreach (is_array($packages) ? $packages : [] as $package) {
+        if (!is_array($package) || !is_string($package['name'] ?? null)) {
+            fail('composer.lock has an invalid package entry.');
+        }
+        $names[] = $package['name'];
+        $source = is_array($package['source'] ?? null) ? ($package['source']['reference'] ?? null) : null;
+        $dist = is_array($package['dist'] ?? null) ? ($package['dist']['reference'] ?? null) : null;
+        $version = is_string($package['version'] ?? null) ? $package['version'] : 'dev-unknown';
+        $candidate = $package['name'] === 'gouveatech/framework';
+        check(
+            is_string($source) && $source === $dist && ($candidate ? $source === $commit : !str_starts_with($version, 'dev-')),
+            "{$package['name']} {$version}: source = dist = " . (is_string($source) ? $source : 'missing'),
+        );
     }
+    sort($names);
+    check($names === RUNTIME_PACKAGES, 'only the expected runtime packages are installed');
+}
 
-    $ownerFile = $directory . DIRECTORY_SEPARATOR . '.framework-candidate-owner';
-    if (!is_file($ownerFile) || file_get_contents($ownerFile) !== $expectedMarker) {
-        throw new RuntimeException('Refusing to remove a consumer whose ownership marker changed.');
+function checkContents(string $package): void
+{
+    foreach (['src', 'composer.json', 'LICENSE', 'README.md', 'CHANGELOG.md', 'SECURITY.md', 'docs'] as $path) {
+        check(file_exists($package . '/' . $path), $path . ' is distributed');
     }
+    foreach (['.github', 'composer.lock', 'docs/mission', 'phpstan.neon.dist', 'phpunit.xml.dist', 'scripts', 'tests'] as $path) {
+        check(!file_exists($package . '/' . $path), $path . ' is not distributed');
+    }
+    $leaks = [];
+    foreach (filesIn($package) as $name => $path) {
+        if (preg_match('#(?<![A-Za-z])[A-Za-z]:[\\\\/]{1,2}(?:xampp|Users)|/home/[a-z]|/Users/[a-z]#i', (string) file_get_contents($path)) === 1) {
+            $leaks[] = $name;
+        }
+    }
+    check($leaks === [], 'no personal absolute path is distributed ' . implode(', ', $leaks));
+}
 
-    $iterator = new RecursiveIteratorIterator(
-        new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS),
-        RecursiveIteratorIterator::CHILD_FIRST,
+function checkRequests(string $project, string $log): void
+{
+    $probe = stream_socket_server('tcp://127.0.0.1:0');
+    $name = $probe === false ? '' : (string) stream_socket_get_name($probe, false);
+    $port = (int) substr($name, (int) strrpos($name, ':') + 1);
+    if ($probe === false || $port === 0) {
+        fail('No local port is available.');
+    }
+    fclose($probe);
+    $server = proc_open(
+        [PHP_BINARY, '-d', 'display_errors=0', '-S', '127.0.0.1:' . $port, 'index.php'],
+        [0 => ['file', nullDevice(), 'r'], 1 => ['file', $log, 'a'], 2 => ['file', $log, 'a']],
+        $pipes,
+        $project . '/public',
+        null,
+        ['bypass_shell' => true],
     );
-    foreach ($iterator as $entry) {
-        $path = $entry->getPathname();
-        if ($entry->isLink() || $entry->isFile()) {
-            if (!unlink($path)) {
-                throw new RuntimeException('Could not remove an isolated consumer file.');
-            }
-        } elseif ($entry->isDir() && !rmdir($path)) {
-            throw new RuntimeException('Could not remove an isolated consumer directory.');
+    if (!is_resource($server)) {
+        fail('The PHP server could not start.');
+    }
+    register_shutdown_function(static function () use ($server): void {
+        proc_terminate($server);
+        proc_close($server);
+    });
+
+    foreach ([
+        ['/health', 200, 'synthetic 0'],
+        ['/items/42?name=ana', 200, 'item 42 ana'],
+        ['/failure', 500, null],
+        ['/missing', 404, null],
+        // Each request is a new application: the counter of the first one is not seen.
+        ['/health', 200, 'synthetic 0'],
+    ] as [$path, $expected, $text]) {
+        [$status, $body] = request($port, $path);
+        check(
+            $status === $expected && ($text === null || $body === $text) && !str_contains($body, 'synthetic secret'),
+            "GET {$path} answers {$expected}",
+        );
+    }
+}
+
+/** @return array{int, string} */
+function request(int $port, string $path): array
+{
+    $limit = microtime(true) + 20;
+    do {
+        $body = @file_get_contents('http://127.0.0.1:' . $port . $path, false, stream_context_create([
+            'http' => ['ignore_errors' => true, 'timeout' => 20],
+        ]));
+        if ($body !== false && preg_match('/ (\d{3})( |$)/', $http_response_header[0] ?? '', $match) === 1) {
+            return [(int) $match[1], $body];
+        }
+        usleep(100000);
+    } while (microtime(true) < $limit);
+    fail('The PHP server did not answer ' . $path);
+}
+
+function treeHash(string $directory): string
+{
+    $hashes = [];
+    foreach (filesIn($directory) as $name => $path) {
+        // A Windows checkout may convert line endings.
+        $hashes[$name] = hash('sha256', str_replace("\r\n", "\n", (string) file_get_contents($path)));
+    }
+    if ($hashes === []) {
+        fail($directory . ' is empty.');
+    }
+
+    return hash('sha256', json_encode($hashes, JSON_THROW_ON_ERROR));
+}
+
+/** @return array<string, string> relative name => path, sorted */
+function filesIn(string $directory): array
+{
+    $files = [];
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS)) as $file) {
+        if ($file instanceof SplFileInfo && $file->isFile()) {
+            $files[str_replace('\\', '/', substr($file->getPathname(), strlen($directory) + 1))] = $file->getPathname();
         }
     }
-    if (!rmdir($directory)) {
-        throw new RuntimeException('Could not remove the isolated consumer root.');
-    }
-};
+    ksort($files);
 
-try {
-    $manifest = $createConsumerManifest($repositoryRoot);
-    $manifestJson = json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . PHP_EOL;
-    if (file_put_contents($consumerDirectory . DIRECTORY_SEPARATOR . 'composer.json', $manifestJson, LOCK_EX) === false) {
-        throw new RuntimeException('Could not write the isolated consumer manifest.');
+    return $files;
+}
+
+function fail(string $message): never
+{
+    fwrite(STDERR, $message . "\n");
+    exit(1);
+}
+
+function check(bool $condition, string $message): void
+{
+    if (!$condition) {
+        fail('FAILED: ' . $message);
+    }
+    fwrite(STDOUT, 'ok: ' . rtrim($message) . "\n");
+}
+
+/**
+ * Runs a command without a shell and returns its combined output; any failure stops the check.
+ *
+ * @param list<string> $command
+ * @param array<string, string> $environment
+ */
+function run(array $command, string $directory, array $environment = []): string
+{
+    $log = tempnam(sys_get_temp_dir(), 'fwk');
+    if ($log === false) {
+        fail('A temporary file could not be created.');
+    }
+    $process = proc_open(
+        $command,
+        [0 => ['file', nullDevice(), 'r'], 1 => ['file', $log, 'a'], 2 => ['file', $log, 'a']],
+        $pipes,
+        $directory,
+        $environment + getenv(),
+        ['bypass_shell' => true],
+    );
+    $status = is_resource($process) ? proc_close($process) : -1;
+    $output = (string) file_get_contents($log);
+    unlink($log);
+    if ($status !== 0) {
+        fail('Command failed (' . $status . '): ' . implode(' ', $command) . "\n" . $output);
     }
 
-    echo "Consumer: local Framework candidate only; external dependencies must resolve from stable Packagist packages.\n";
-    $runComposer(['update', '--no-dev', '--no-interaction', '--prefer-dist', '--no-progress'], $consumerDirectory);
-    $runComposer(['validate', '--strict'], $consumerDirectory);
-    $runComposer(['audit', '--locked'], $consumerDirectory);
-    $runComposer(['check-platform-reqs', '--no-dev'], $consumerDirectory);
-    $runComposer(['dump-autoload', '--no-dev', '--classmap-authoritative', '--no-interaction'], $consumerDirectory);
+    return $output;
+}
 
-    $lockPath = $consumerDirectory . DIRECTORY_SEPARATOR . 'composer.lock';
-    $lockDocument = json_decode((string) file_get_contents($lockPath), true, 512, JSON_THROW_ON_ERROR);
-    if (!is_array($lockDocument) || !is_array($lockDocument['packages'] ?? null)) {
-        throw new RuntimeException('The isolated consumer lock file is invalid.');
+function nullDevice(): string
+{
+    return PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null';
+}
+
+/** @return list<string> the command that runs Composer with this same PHP */
+function composer(): array
+{
+    $candidates = [(string) getenv('COMPOSER_BINARY')];
+    foreach (explode(PATH_SEPARATOR, (string) getenv('PATH')) as $directory) {
+        $candidates[] = $directory . '/composer.phar';
+        $candidates[] = $directory . '/composer';
     }
-    foreach (['gouveatech/core', 'gouveatech/http'] as $runtimePackage) {
-        $lockedPackage = null;
-        foreach ($lockDocument['packages'] as $candidatePackage) {
-            if (is_array($candidatePackage) && ($candidatePackage['name'] ?? null) === $runtimePackage) {
-                $lockedPackage = $candidatePackage;
-                break;
-            }
+    foreach ($candidates as $candidate) {
+        // A shell or .bat wrapper is not a phar and cannot be executed by PHP.
+        if ($candidate !== '' && is_file($candidate) && str_contains((string) file_get_contents($candidate, false, null, 0, 4096), 'Phar')) {
+            return [PHP_BINARY, $candidate];
         }
-        $sourceReference = is_array($lockedPackage) ? ($lockedPackage['source']['reference'] ?? null) : null;
-        $distReference = is_array($lockedPackage) ? ($lockedPackage['dist']['reference'] ?? null) : null;
-        if (!is_string($sourceReference) || $sourceReference === '' || $sourceReference !== $distReference) {
-            throw new RuntimeException('A public runtime package has missing or mismatched source/dist references.');
+    }
+    fail('Composer was not found as a phar. Set COMPOSER_BINARY to its path.');
+}
+
+/** @return array<array-key, mixed> */
+function readJson(string $file): array
+{
+    $data = json_decode((string) file_get_contents($file), true, 512, JSON_THROW_ON_ERROR);
+
+    return is_array($data) ? $data : fail($file . ' is not a JSON object.');
+}
+
+function temporaryDirectory(): string
+{
+    $directory = str_replace('\\', '/', (string) realpath(sys_get_temp_dir())) . '/framework-consumer-' . bin2hex(random_bytes(6));
+    if (!mkdir($directory, 0700)) {
+        fail('A temporary directory could not be created.');
+    }
+    register_shutdown_function(static function () use ($directory): void {
+        // Registered from inside a shutdown function to run last, after the server using the directory has stopped.
+        register_shutdown_function(static function () use ($directory): void {
+            removeTree($directory);
+        });
+    });
+
+    return $directory;
+}
+
+function removeTree(string $directory): void
+{
+    foreach (new FilesystemIterator($directory, FilesystemIterator::SKIP_DOTS) as $item) {
+        if (!$item instanceof SplFileInfo) {
+            continue;
         }
-        echo $runtimePackage . ' source=dist ' . $sourceReference . PHP_EOL;
-    }
-
-    $consumerScript = <<<'PHP'
-<?php
-
-declare(strict_types=1);
-
-require __DIR__ . '/vendor/autoload.php';
-
-use Composer\InstalledVersions;
-use GouveaTech\Core\Container\Container;
-use GouveaTech\Framework\FrameworkPreset;
-use GouveaTech\Http\Factory\ResponseFactory;
-use GouveaTech\Http\Routing\Router;
-use Psr\Http\Message\ServerRequestFactoryInterface;
-
-if (!class_exists(FrameworkPreset::class)) {
-    throw new RuntimeException('The candidate Framework class is absent from autoload.');
-}
-$classmap = require __DIR__ . '/vendor/composer/autoload_classmap.php';
-if (!is_array($classmap) || !isset($classmap[FrameworkPreset::class])) {
-    throw new RuntimeException('The authoritative classmap does not contain FrameworkPreset.');
-}
-foreach ([
-    'gouveatech/assets',
-    'gouveatech/authentication',
-    'gouveatech/authorization',
-    'gouveatech/cache',
-    'gouveatech/console',
-    'gouveatech/datalayer',
-    'gouveatech/events',
-    'gouveatech/logging',
-    'gouveatech/multitenant',
-    'gouveatech/mvc',
-    'gouveatech/persistence',
-    'gouveatech/security',
-    'gouveatech/session',
-    'gouveatech/testing',
-    'gouveatech/ui',
-    'gouveatech/validator',
-    'phpstan/phpstan',
-    'phpunit/phpunit',
-] as $developmentPackage) {
-    if (InstalledVersions::isInstalled($developmentPackage)) {
-        throw new RuntimeException('A development-only package leaked into the runtime consumer.');
-    }
-}
-
-$framework = FrameworkPreset::create(
-    configureRoutes: static function (Router $router, Container $container, \GouveaTech\Core\Config\ConfigRepository $configuration): void {
-        $responses = $container->get(ResponseFactory::class);
-        if (!$responses instanceof ResponseFactory) {
-            throw new RuntimeException('The public HTTP response factory is unavailable.');
+        $path = $item->getPathname();
+        if ($item->isDir() && !$item->isLink()) {
+            removeTree($path);
+        } elseif (!@unlink($path)) {
+            // Git marks its objects read-only on Windows.
+            chmod($path, 0666);
+            unlink($path);
         }
-        $router->get('/health', static fn () => $responses->text('framework-runtime-ok'));
-    },
-);
-$framework->boot();
-try {
-    $factory = $framework->core()->container()->get(ServerRequestFactoryInterface::class);
-    if (!$factory instanceof ServerRequestFactoryInterface) {
-        throw new RuntimeException('The PSR-17 request factory is unavailable.');
     }
-    $response = $framework->httpKernel()->handle($factory->createServerRequest('GET', 'https://example.test/health'));
-    if ($response->getStatusCode() !== 200 || (string) $response->getBody() !== 'framework-runtime-ok') {
-        throw new RuntimeException('The isolated runtime request did not return the expected response.');
-    }
-} finally {
-    $framework->shutdown();
-}
-
-foreach (['gouveatech/core', 'gouveatech/http'] as $package) {
-    $version = InstalledVersions::getPrettyVersion($package);
-    if ($version === null || str_starts_with($version, 'dev-')) {
-        throw new RuntimeException('A runtime dependency did not resolve to a stable public version.');
-    }
-    echo $package . ': ' . $version . PHP_EOL;
-}
-echo "Runtime-only authoritative autoload and HTTP consumer passed.\n";
-PHP;
-
-    if (file_put_contents($consumerDirectory . DIRECTORY_SEPARATOR . 'consumer.php', $consumerScript, LOCK_EX) === false) {
-        throw new RuntimeException('Could not write the isolated consumer probe.');
-    }
-    passthru(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($consumerDirectory . DIRECTORY_SEPARATOR . 'consumer.php'), $consumerStatus);
-    if ($consumerStatus !== 0) {
-        throw new RuntimeException('The isolated runtime consumer failed.');
-    }
-} finally {
-    $removeOwnedConsumer($consumerDirectory, $marker, $temporaryRoot);
+    rmdir($directory);
 }

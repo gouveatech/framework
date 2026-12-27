@@ -1,9 +1,14 @@
 parameters:
     level: max
+    phpVersion:
+        min: 80100
+        max: 80599
     paths:
         - src
         - tests
         - examples
+        - scripts
+    tmpDir: .phpstan-cache
     bootstrapFiles:
         - vendor/autoload.php
     reportUnmatchedIgnoredErrors: true

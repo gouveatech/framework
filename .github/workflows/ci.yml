@@ -1,10 +1,11 @@
-name: Framework P1 CI
+name: Framework CI
 
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -21,6 +22,8 @@ jobs:
         php: ['8.1', '8.2', '8.3', '8.4', '8.5']
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
@@ -51,6 +54,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
@@ -74,13 +79,15 @@ jobs:
         php: ['8.1', '8.5']
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
           coverage: none
           tools: composer:v2
-      - name: Install and exercise a clean runtime-only candidate consumer
+      - name: Install from dist and source, then answer HTTP requests
         run: composer consumer
 
   code-audit:

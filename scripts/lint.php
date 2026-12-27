@@ -3,37 +3,40 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
-$directories = ['src', 'tests', 'examples', 'scripts'];
 $files = [];
-
-foreach ($directories as $directory) {
+foreach (['src', 'tests', 'examples', 'scripts'] as $directory) {
     $path = $root . DIRECTORY_SEPARATOR . $directory;
     if (!is_dir($path)) {
         continue;
     }
-
-    $iterator = new RecursiveIteratorIterator(
-        new RecursiveDirectoryIterator($path, FilesystemIterator::SKIP_DOTS),
-    );
+    $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($path, FilesystemIterator::SKIP_DOTS));
     foreach ($iterator as $file) {
-        if ($file->isFile() && strtolower($file->getExtension()) === 'php') {
+        if ($file instanceof SplFileInfo && $file->isFile() && !$file->isLink() && strtolower($file->getExtension()) === 'php') {
             $files[] = $file->getPathname();
         }
     }
 }
-
 sort($files, SORT_STRING);
-$failures = 0;
+$failures = [];
 foreach ($files as $file) {
-    passthru(escapeshellarg(PHP_BINARY) . ' -l ' . escapeshellarg($file), $exitCode);
-    if ($exitCode !== 0) {
-        $failures++;
+    $process = proc_open([PHP_BINARY, '-l', $file], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, $root, null, ['bypass_shell' => true]);
+    if (!is_resource($process)) {
+        $failures[] = $file . ': PHP lint process could not start.';
+        continue;
+    }
+    fclose($pipes[0]);
+    $stdout = stream_get_contents($pipes[1]);
+    $stderr = stream_get_contents($pipes[2]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+    $status = proc_close($process);
+    if ($status !== 0) {
+        $failures[] = $file . ': ' . trim((string) $stdout . "\n" . (string) $stderr);
     }
 }
-
-if ($failures !== 0) {
-    fwrite(STDERR, "PHP lint failed for {$failures} file(s).\n");
+if ($failures !== []) {
+    fwrite(STDERR, implode("\n", $failures) . "\n");
     exit(1);
 }
 
-fwrite(STDOUT, 'PHP lint passed for ' . count($files) . " file(s).\n");
+fwrite(STDOUT, 'PHP lint passed for ' . count($files) . " files.\n");
