@@ -2,16 +2,16 @@
 
 ## Retomada
 
-- Feito e provado: preset Core + HTTP, testes unitários/integração e consumidor isolado aprovados em Windows/PHP 8.5.13.
+- Feito e provado: preset Core + HTTP, testes unitários/integração e CI pública 15/15 aprovada no SHA funcional `2c3a124982469067d59b3dc336000305309275d9`.
 - Decisão fechada: runtime obrigatório somente Core e HTTP; módulos de aplicação continuam explícitos e opcionais.
-- Bloqueio atual: CI pública e SHA do commit ainda pendentes de commit/push.
-- Próximo passo: commitar com identidade autorizada, enviar por fast-forward e registrar o run da CI.
+- Bloqueio atual: nenhum bloqueio técnico da P1; falta publicar este registro documental e confirmar a árvore final limpa.
+- Próximo passo: commitar o registro, enviar por fast-forward, confirmar CI final e liberar a reserva.
 
 ## Resultado
 
-Status desta evidência: **candidato P1 local aprovado; CI pública pendente**. Não houve tag, GitHub Release, cadastro ou alegação de homologação pública do próprio Framework. O consumidor automatizado usa o checkout local apenas para o candidato ainda não publicado e baixa todas as dependências externas de versões estáveis do Packagist.
+Status desta evidência: **P1 funcional aprovada e homologada no GitHub**. Não houve tag, GitHub Release, cadastro ou alegação de homologação pública do próprio Framework. O consumidor automatizado usa o checkout local apenas para o candidato ainda não publicado e baixa todas as dependências externas de versões estáveis do Packagist.
 
-O repositório iniciou em `0874ff1a8d327ed3a2ca4955920991d540911437`, igual a `origin/main`. O SHA do commit funcional e o run público da CI serão registrados após o push. A árvore e o remoto foram atualizados com `git fetch origin` antes da publicação.
+O repositório iniciou em `0874ff1a8d327ed3a2ca4955920991d540911437`, igual a `origin/main`. O SHA funcional testado/publicado é `2c3a124982469067d59b3dc336000305309275d9`. A CI pública `Framework P1 CI`, run [52135639821](https://github.com/gouveatech/framework/actions/runs/52135639821), concluiu com sucesso em 15/15 jobs nesse SHA. O `main` remoto foi conferido com `git fetch origin` antes de commit e push; o push foi fast-forward.
 
 ## Arquitetura e contrato
 
@@ -67,8 +67,11 @@ Executado em Windows / PHP 8.5.13 / Composer 2.9.5:
 | Exemplos minimal, optional e fail-closed | PASSOU |
 | Consumidor candidato isolado e autoload autoritativo | PASSOU |
 | `gtaudit.py scan --changed` | PASSOU; 26 arquivos, zero achados |
-| Ubuntu, PHP 8.1–8.4 e CI pública | NÃO EXECUTADO nesta evidência local; aguardando CI |
-| `git-meta` do commit | PENDENTE; executar antes do push conforme protocolo |
+| CI pública: Ubuntu e Windows, PHP 8.1–8.5 | PASSOU; 10 jobs de qualidade |
+| Consumidor runtime-only: PHP 8.1 e 8.5, Ubuntu e Windows | PASSOU; 4 jobs |
+| Composer audit bloqueado | PASSOU |
+| Code Audit e git-meta na CI | PASSOU |
+| `gtaudit.py git-meta --range origin/main..HEAD` antes do push | PASSOU; 1 commit, zero achados |
 
 ## Limitações e atenção para P2
 
@@ -80,6 +83,14 @@ Executado em Windows / PHP 8.5.13 / Composer 2.9.5:
 
 ## CI, SHAs e encerramento
 
-SHA funcional, SHA final após atualização documental e URL/ID da CI pública serão acrescentados depois do push e da confirmação do run. Não publicar enquanto a matriz estiver pendente ou houver achado corrigível.
+| Evidência | SHA/resultado |
+|---|---|
+| SHA inicial local/remoto | `0874ff1a8d327ed3a2ca4955920991d540911437` |
+| SHA funcional aprovado e testado | `2c3a124982469067d59b3dc336000305309275d9` |
+| GitHub Actions | [run 52135639821](https://github.com/gouveatech/framework/actions/runs/52135639821), `success`, 15/15 jobs |
+| Publicação Git | `main` enviado por fast-forward; sem tag ou Release |
+| Versão Packagist do Framework | não publicada nesta P1, conforme escopo |
+
+Este relatório é uma atualização documental posterior ao commit funcional acima. O SHA do commit que contém esta revisão pode ser consultado pelo histórico Git; o SHA funcional e o run que homologou o código permanecem os registrados nesta tabela.
 
 Nenhum caminho do ADM, `integration/i1`, `integration/i2`, outro pacote, aplicação comercial ou produção foi alterado por esta missão. A contagem Packagist permanece sem alteração. Não foram criadas tags ou Releases.
