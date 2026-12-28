@@ -8,7 +8,7 @@ Contains Core and HTTP wiring; application packages remain opt-in.
 
 - PHP `>=8.1 <8.6` (PHP 8.1 through 8.5)
 - Composer 2
-- MIT license
+- Source-available license ([LICENSE](LICENSE))
 
 ## Installation
 
@@ -73,4 +73,8 @@ Code Audit and a runtime-only consumer installed from the zip archive and from G
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+Starting with `v0.2.0`, this package is source-available under the MIT License, Commons Clause 1.0 and
+GouveaTech Commercial Integration and Attribution Addendum 1.0. It permits free use, modification and
+integration into commercial software and SaaS, and restricts selling or hosting the package itself or a
+substantially equivalent derivative. Earlier releases (`v0.1.0`) remain under their original MIT terms. This is not an
+OSI-approved open source license. See [LICENSE](LICENSE).

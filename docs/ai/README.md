@@ -4,7 +4,7 @@
 
 - Composer: `gouveatech/framework`
 - Namespace: `GouveaTech\Framework\`
-- Runtime: PHP `>=8.1 <8.6`; MIT
+- Runtime: PHP `>=8.1 <8.6`; source-available ([LICENSE](../../LICENSE))
 - Install with `composer require gouveatech/framework`. Version 0.1.0 is the first release.
 
 ## Composition

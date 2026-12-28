@@ -2,7 +2,7 @@
   "name": "gouveatech/framework",
   "description": "Curated, modular application bootstrap for the GouveaTech PHP Framework.",
   "type": "library",
-  "license": "MIT",
+  "license": "(MIT AND LicenseRef-GouveaTech-Source-Available-1.0)",
   "keywords": ["framework", "application", "modular", "php"],
   "homepage": "https://github.com/gouveatech/framework",
   "authors": [
@@ -17,8 +17,8 @@
     "security": "https://github.com/gouveatech/framework/security/policy"
   },
   "require": {
-    "gouveatech/core": "^0.1.0",
-    "gouveatech/http": "^0.1.0",
+    "gouveatech/core": "^0.1.0 || ^0.2.1",
+    "gouveatech/http": "^0.1.0 || ^0.2.3",
     "php": ">=8.1 <8.6",
     "psr/container": "^2.0",
     "psr/http-server-middleware": "^1.0"

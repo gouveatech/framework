@@ -9,8 +9,8 @@ or other libraries. It provides `FrameworkPreset` and `FrameworkApplication` aro
 
 | Package/component | Classification | Constraint/version evidence | Reason |
 |---|---|---|---|
-| `gouveatech/core` | Essential runtime | `^0.1.0` | Application, PSR-11 container, `Module`, `ServiceProvider`, configuration and `ExecutionScope`. |
-| `gouveatech/http` | Essential runtime | `^0.1.0` | PSR-7/15 request pipeline, router, response factory and HTTP provider. It already requires Core. |
+| `gouveatech/core` | Essential runtime | `^0.1.0 \|\| ^0.2.1` | Application, PSR-11 container, `Module`, `ServiceProvider`, configuration and `ExecutionScope`. |
+| `gouveatech/http` | Essential runtime | `^0.1.0 \|\| ^0.2.3` | PSR-7/15 request pipeline, router, response factory and HTTP provider. It already requires Core. |
 | `psr/container`, `psr/http-server-middleware` | Essential runtime (interfaces only) | `^2.0`, `^1.0` | Used directly by the preset; the same constraints as Core and HTTP. |
 | Other PSR HTTP interfaces and Nyholm PSR-7 | Transitively resolved | HTTP package constraints | HTTP contracts and default PSR-17 implementation. |
 | `gouveatech/mvc` | Optional integration | `^0.1.0` | Explicit MVC provider depends on the HTTP provider; not needed for a JSON/text HTTP app. |
